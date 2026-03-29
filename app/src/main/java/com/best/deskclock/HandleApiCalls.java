@@ -105,8 +105,14 @@ public class HandleApiCalls extends Activity {
         // Change to the alarms tab.
         UiDataModel.getUiDataModel().setSelectedTab(ALARMS);
 
-        // Open DeskClock which is now positioned on the alarms tab.
-        startActivity(new Intent(mAppContext, DeskClock.class));
+        // non-standard behavior added for assistant support
+
+        final boolean skipUi = intent.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false);
+
+        if (!skipUi) {
+            // Open DeskClock which is now positioned on the alarms tab.
+            startActivity(new Intent(mAppContext, DeskClock.class));
+        }
 
         new DismissAlarmAsync(mAppContext, intent, this).execute();
     }
