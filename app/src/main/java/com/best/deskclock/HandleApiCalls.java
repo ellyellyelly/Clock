@@ -403,7 +403,7 @@ public class HandleApiCalls extends Activity {
             if (!timers.isEmpty()) {
                 for (Timer timer : timers) {
                     // only cancel the first timer found, for now
-                    if (timer.getLength() == lengthMillis) {
+                    if (timer.getLength() == lengthMillis && timer.isRunning()) {
                         DataModel.getDataModel().resetOrDeleteTimer(timer, R.string.label_intent);
                         break;
                     }
