@@ -188,9 +188,11 @@ public class HandleApiCalls extends Activity {
                     }
                 }
 
+                final boolean skipUi = mIntent.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false);
+
                 final String searchMode = mIntent.getStringExtra(
                         AlarmClock.EXTRA_ALARM_SEARCH_MODE);
-                if (searchMode == null && alarms.size() > 1) {
+                if (searchMode == null && alarms.size() > 1 && !skipUi) {
                     // shows the UI where user picks which alarm they want to DISMISS
                     final Intent pickSelectionIntent = new Intent(mContext,
                             AlarmSelectionActivity.class)
@@ -212,7 +214,7 @@ public class HandleApiCalls extends Activity {
                 // If there are multiple matching alarms and it wasn't expected
                 // disambiguate what the user meant
                 if (!AlarmClock.ALARM_SEARCH_MODE_ALL.equals(searchMode) &&
-                        matchingAlarms.size() > 1) {
+                        matchingAlarms.size() > 1 && !skipUi) {
                     final Intent pickSelectionIntent = new Intent(mContext,
                             AlarmSelectionActivity.class)
                             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -378,7 +380,7 @@ public class HandleApiCalls extends Activity {
                         getString(R.string.invalid_timer));
                 LOGGER.e("Could not dismiss timer: invalid URI");
             }
-        } else {
+        } else if (!intent.hasExtra(AlarmClock.EXTRA_LENGTH)) {
             final List<Timer> expiredTimers = DataModel.getDataModel().getExpiredTimers();
             if (!expiredTimers.isEmpty()) {
                 for (Timer timer : expiredTimers) {
@@ -393,6 +395,19 @@ public class HandleApiCalls extends Activity {
                 Controller.getController().notifyVoiceFailure(this,
                         getString(R.string.no_expired_timers));
                 LOGGER.e("Could not dismiss timer: no expired timers");
+            }
+        } else {
+            // Assume we are filtering based on timer length
+            final long lengthMillis = SECOND_IN_MILLIS * intent.getIntExtra(AlarmClock.EXTRA_LENGTH, 0);
+            final List<Timer> timers = DataModel.getDataModel().getTimers();
+            if (!timers.isEmpty()) {
+                for (Timer timer : timers) {
+                    // only cancel the first timer found, for now
+                    if (timer.getLength() == lengthMillis) {
+                        DataModel.getDataModel().resetOrDeleteTimer(timer, R.string.label_intent);
+                        break;
+                    }
+                }
             }
         }
     }
